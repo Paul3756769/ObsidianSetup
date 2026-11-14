@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "views/journal_view.md",
+                "file": "views/journal_vertical_view.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "journal_view"
+              "title": "journal_vertical_view"
             }
           }
         ]
@@ -83,8 +83,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "right": {
     "id": "fd8e2123dcd7153d",
@@ -100,7 +99,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "views/journal_view.md",
+                "file": "views/journal_vertical_view.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -119,7 +118,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "views/journal_view.md",
+                "file": "views/journal_vertical_view.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -162,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "views/journal_view.md",
+                "file": "views/journal_vertical_view.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -191,7 +190,10 @@
   },
   "active": "8c2d6316c699e582",
   "lastOpenFiles": [
+    "views/journal_tags_view.md",
+    "notes/261114 140118.md",
     "notes/261114 140119.md",
+    "views/journal_vertical_view.md",
     "views/journal_view.md",
     "notes/261114 140116.md",
     "notes/261113 140111.md",
@@ -208,15 +210,12 @@
     "notes/261112 140100.md",
     "notes/261114 141000 1.md",
     "notes/261114 141000.md",
-    "notes/261114 140118.md",
     "notes/261114 140117.md",
     "notes/261114 140115.md",
     "notes/261114 140114.md",
     "notes/261114 140113.md",
     "notes/261114 140112.md",
     "notes/261114 140111.md",
-    "notes/261114 140110.md",
-    "notes/261114 140109.md",
     "scripts/rename_notes.sh",
     "scripts/rename_notes.py",
     "scripts/create_journal_note.py",
