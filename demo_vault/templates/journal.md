@@ -1,5 +1,8 @@
 ---
 type: entry
-active: False
-priority: False
+journals: []
+active: false
+priority: false
+tags:
+journal:
 ---
