@@ -17,7 +17,7 @@ if [[ "${1:-}" == "-n" || "${1:-}" == "--dry-run" ]]; then
     DRY_RUN=1
 fi
 
-VAULT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+VAULT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)/demo_vault"
 NOTES_DIR="$VAULT_DIR/notes"
 
 if [[ ! -d "$NOTES_DIR" ]]; then

@@ -1,2 +1,6 @@
-demo_vault/notes/*
-!demo_vault/notes/.gitkeep
+/*
+
+!.gitignore
+!.obsidian/
+!configuration/
+!scripts/

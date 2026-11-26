@@ -4,21 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "a8c480dc0951cf2c",
+        "id": "3ddd9e7426c583d4",
         "type": "tabs",
         "children": [
           {
-            "id": "8c2d6316c699e582",
+            "id": "dcf696ef444a555e",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "views/journal_view.md",
+                "file": "configuration/obsidian/dashboards/Home.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "journal_view"
+              "title": "Home"
             }
           }
         ]
@@ -99,7 +99,6 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "views/journal_view.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -118,7 +117,6 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "views/journal_view.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -188,39 +186,43 @@
       "bases:Create new base": false
     }
   },
-  "active": "8c2d6316c699e582",
+  "active": "dcf696ef444a555e",
   "lastOpenFiles": [
-    "views/journals_view.md",
-    "templates/journal.md",
-    "notes/261114 140119.md",
-    "views/journal_view.md",
-    "views/journal_vertical_view.md",
-    "notes/261114 154116.md",
-    "views/journal_tags_view.md",
-    "notes/261114 140118.md",
-    "notes/261114 140116.md",
-    "notes/261113 140111.md",
-    "notes/261113 140110.md",
-    "notes/261113 140109.md",
-    "notes/261113 140108.md",
-    "notes/261113 140107.md",
-    "notes/261113 140106.md",
-    "notes/261113 140105.md",
-    "notes/261112 140104.md",
-    "notes/261112 140103.md",
-    "notes/261112 140102.md",
-    "notes/261112 140101.md",
-    "notes/261112 140100.md",
-    "notes/261114 141000 1.md",
-    "notes/261114 141000.md",
-    "notes/261114 140117.md",
-    "notes/261114 140115.md",
-    "notes/261114 140114.md",
-    "scripts/rename_notes.sh",
-    "scripts/rename_notes.py",
-    "scripts/create_journal_note.py",
-    "scripts/create_journal_note.sh",
-    "templates/journal",
-    "templates"
+    "Untitled.md",
+    "configuration/obsidian/dashboards/Home.md",
+    "configuration/obsidian/dataview/fleeting_notes_view.md",
+    "configuration/obsidian/dataview/journal_tags_view.md",
+    "configuration/documentation/whitepaper.md",
+    "configuration/documentation/bulk_editing.md",
+    "configuration/obsidian/dataview/journal_view.md",
+    "configuration/obsidian/dataview/scripts/fleeting_view.css",
+    "notes/261126 084147 5.md",
+    "configuration/obsidian/dataview/scripts/fleeting_config.json",
+    "notes/261126 084148 3.md",
+    "configuration/obsidian/dataview/note_view.md",
+    "notes/261126 084148 1.md",
+    "notes/261126 084148 2.md",
+    "notes/261126 084148.md",
+    "notes/261126 084147 15.md",
+    "notes/261126 084147 14.md",
+    "notes/261126 084147 13.md",
+    "notes/261126 084147 12.md",
+    "notes/261126 084147 11.md",
+    "notes/261126 084147 10.md",
+    "notes/261126 084147 9.md",
+    "notes/261126 084147 8.md",
+    "notes/261126 084147 7.md",
+    "notes/261126 084147 6.md",
+    "notes/261126 084147 4.md",
+    "notes/261126 084147 3.md",
+    "notes/261126 084147 2.md",
+    "configuration/scripts/create_note.py",
+    "configuration/scripts/bulk_tags.py",
+    "configuration/scripts/bulk_frontmatter.py",
+    "configuration/scripts/frontmatter_utils.py",
+    "configuration/documentation",
+    "config/views",
+    "config/templates",
+    "config/scripts"
   ]
 }

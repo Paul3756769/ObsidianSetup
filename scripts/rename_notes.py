@@ -56,7 +56,7 @@ def target_path_for(notes_dir: Path, yymmdd: str, hhmm: str, suffix: str | None)
 
 def main() -> None:
     args = parse_args()
-    notes_dir = Path(__file__).resolve().parent.parent / "notes"
+    notes_dir = Path(__file__).resolve().parent.parent / "demo_vault" / "notes"
 
     if not notes_dir.is_dir():
         raise FileNotFoundError(f"Notes directory not found at: {notes_dir}")

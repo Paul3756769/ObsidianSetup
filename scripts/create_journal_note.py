@@ -12,7 +12,7 @@ import argparse
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Create a journal note in demo_vault/notes/ from demo_vault/templates/journal.md"
+        description="Create a journal note in demo_vault/notes/ from demo_vault/config/templates/journal.md"
     )
     parser.add_argument(
         "text",
@@ -50,8 +50,8 @@ def insert_into_template_body(template_content: str, text: str) -> str:
 
 def create_journal_note(text: str = "") -> Path:
     script_dir = Path(__file__).resolve().parent
-    vault_dir = script_dir.parent
-    template_path = vault_dir / "templates" / "journal.md"
+    vault_dir = script_dir.parent / "demo_vault"
+    template_path = vault_dir / "config" / "templates" / "journal.md"
     notes_dir = vault_dir / "notes"
 
     if not template_path.is_file():

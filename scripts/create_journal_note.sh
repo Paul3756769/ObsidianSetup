@@ -12,8 +12,8 @@ elif command -v python >/dev/null 2>&1; then
 fi
 
 # Fallback: Bash implementation when Python is not installed in the environment
-VAULT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-TEMPLATE_FILE="$VAULT_DIR/templates/journal.md"
+VAULT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)/demo_vault"
+TEMPLATE_FILE="$VAULT_DIR/config/templates/journal.md"
 NOTES_DIR="$VAULT_DIR/notes"
 
 if [[ ! -f "$TEMPLATE_FILE" ]]; then
