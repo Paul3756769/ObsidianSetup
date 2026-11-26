@@ -1,0 +1,6 @@
+/* Base design tokens using Obsidian CSS variables */
+:root {
+  --vault-accent: var(--interactive-accent);
+  --vault-surface: var(--background-secondary);
+  --vault-border: var(--background-modifier-border);
+}

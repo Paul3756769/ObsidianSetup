@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""
-Rename notes in demo_vault/notes/ from YYMMDDHHmm[_N].md to YYMMDD HHmmss[ N].md.
+"""Rename notes in <vault_root>/notes/ from YYMMDDHHmm[_N].md to YYMMDD HHmmss[ N].md.
+
 - Files without a suffix get seconds = 00.
 - Files with _1, _2, ... suffix get seconds = 01, 02, ... (up to 59).
 - Any remaining collisions use a space-separated numeric suffix (e.g. "YYMMDD HHmmss 1.md").
@@ -10,12 +10,18 @@ from pathlib import Path
 import argparse
 import re
 
+from vault_utils import resolve_vault_root
+
 OLD_NAME_RE = re.compile(r"^(\d{6})(\d{4})(?:_(\d+))?\.md$")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Rename notes from YYMMDDHHmm[_N].md to YYMMDD HHmmss[ N].md."
+    )
+    parser.add_argument(
+        "--vault",
+        help="Explicit path to the vault root (overrides OBSIDIAN_VAULT_PATH and relative fallback).",
     )
     parser.add_argument(
         "-n",
@@ -27,6 +33,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def target_path_for(notes_dir: Path, yymmdd: str, hhmm: str, suffix: str | None) -> Path:
+    """Compute a collision-free destination path for a legacy note filename."""
     if suffix is None:
         sec_num = 0
         extra = None
@@ -56,12 +63,9 @@ def target_path_for(notes_dir: Path, yymmdd: str, hhmm: str, suffix: str | None)
 
 def main() -> None:
     args = parse_args()
-    notes_dir = Path(__file__).resolve().parent.parent / "demo_vault" / "notes"
+    vault_root = resolve_vault_root(args.vault, Path(__file__))
+    notes_dir = vault_root / "notes"
 
-    if not notes_dir.is_dir():
-        raise FileNotFoundError(f"Notes directory not found at: {notes_dir}")
-
-    # Sort numerically by suffix so 0, 1, 2, ... rename in order
     candidates = []
     for path in notes_dir.iterdir():
         if not path.is_file():

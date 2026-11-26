@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""
-Create a journal note from the template in demo_vault/notes/.
+"""Create a journal note from templates/journal.md into notes/.
+
 Naming format: YYMMDD HHmmss.md (with space-separated numeric suffix on same-second collisions).
-Places the command line argument text in the first line of the markdown body of the template.
+Places the command line argument text in the first line of the markdown body.
 """
 
 from datetime import datetime
 from pathlib import Path
 import argparse
 
+from vault_utils import resolve_vault_root
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Create a journal note in demo_vault/notes/ from demo_vault/config/templates/journal.md"
+        description="Create a journal note in <vault_root>/notes/ from templates/journal.md."
+    )
+    parser.add_argument(
+        "--vault",
+        help="Explicit path to the vault root (overrides OBSIDIAN_VAULT_PATH and relative fallback).",
     )
     parser.add_argument(
         "text",
@@ -38,7 +44,7 @@ def insert_into_template_body(template_content: str, text: str) -> str:
             before = "".join(lines[: closing_idx + 1])
             if not before.endswith("\n"):
                 before += "\n"
-            after = "".join(lines[closing_idx + 1:])
+            after = "".join(lines[closing_idx + 1 :])
             if after.startswith("\n"):
                 after = after[1:]
             return f"{before}{text}\n{after}"
@@ -48,39 +54,53 @@ def insert_into_template_body(template_content: str, text: str) -> str:
     return f"{text}\n"
 
 
-def create_journal_note(text: str = "") -> Path:
-    script_dir = Path(__file__).resolve().parent
-    vault_dir = script_dir.parent / "demo_vault"
-    template_path = vault_dir / "config" / "templates" / "journal.md"
-    notes_dir = vault_dir / "notes"
-
-    if not template_path.is_file():
-        raise FileNotFoundError(f"Template not found at: {template_path}")
-
-    notes_dir.mkdir(parents=True, exist_ok=True)
-
-    template_content = template_path.read_text(encoding="utf-8")
-    note_content = insert_into_template_body(template_content, text)
-
-    # Note name format: YYMMDD HHmmss
+def next_timestamp_note_path(notes_dir: Path) -> Path:
+    """Return a collision-free YYMMDD HHmmss[ N].md path inside ``notes_dir``."""
     base_name = datetime.now().strftime("%y%m%d %H%M%S")
     target_path = notes_dir / f"{base_name}.md"
 
-    # Space-separated numeric suffix if multiple notes are created in the same second
     if target_path.exists():
         counter = 1
         while (notes_dir / f"{base_name} {counter}.md").exists():
             counter += 1
         target_path = notes_dir / f"{base_name} {counter}.md"
 
+    return target_path
+
+
+def create_note_from_template(
+    vault_root: Path,
+    template_name: str,
+    text: str = "",
+    transform_template=None,
+) -> Path:
+    """Create a timestamped note in ``vault_root/notes`` from ``templates/<template_name>``."""
+    template_path = vault_root / "templates" / template_name
+    notes_dir = vault_root / "notes"
+
+    if not template_path.is_file():
+        raise FileNotFoundError(f"Template not found at: {template_path}")
+
+    template_content = template_path.read_text(encoding="utf-8")
+    if transform_template is not None:
+        template_content = transform_template(template_content)
+
+    note_content = insert_into_template_body(template_content, text)
+    target_path = next_timestamp_note_path(notes_dir)
     target_path.write_text(note_content, encoding="utf-8")
     return target_path
 
 
+def create_journal_note(vault_root: Path, text: str = "") -> Path:
+    """Create a new journal note inside ``vault_root/notes``."""
+    return create_note_from_template(vault_root, "journal.md", text=text)
+
+
 def main() -> None:
     args = parse_args()
+    vault_root = resolve_vault_root(args.vault, Path(__file__))
     body_text = " ".join(args.text).strip() if args.text else ""
-    created_file = create_journal_note(body_text)
+    created_file = create_journal_note(vault_root, body_text)
     print(created_file)
 
 

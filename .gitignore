@@ -1,6 +1,21 @@
+# Ignore everything by default
 /*
 
+# Tracked root files
 !.gitignore
-!.obsidian/
-!configuration/
+!ReadMe.md
+
+# Tracked folders
+!obsidian/
 !scripts/
+!templates/
+
+# Track notes/ directory structure only, never note content
+!notes/
+notes/*
+!notes/.gitkeep
+
+# Ignore Python & OS artifacts inside tracked folders
+**/__pycache__/
+*.py[cod]
+.DS_Store

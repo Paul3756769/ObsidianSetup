@@ -1,0 +1,10 @@
+{
+  "maxChars": 200,
+  "defaultHideSensible": true,
+  "defaultOnlyActive": false,
+  "defaultOnlyPriority": false,
+  "displayModeByType": {
+    "entry": "excerpt",
+    "note": "title"
+  }
+}
