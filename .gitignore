@@ -3,6 +3,9 @@
 
 # Tracked root files
 !.gitignore
+!.antigravityignore
+!.geminiignore
+!AGENTS.md
 !ReadMe.md
 
 # Tracked folders
