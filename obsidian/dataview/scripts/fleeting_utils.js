@@ -11,6 +11,7 @@
     "use strict";
 
     const FILENAME_TIME_RE = /^(\d{2})(\d{2})(\d{2})\s+(\d{2})(\d{2})(\d{2})(?:\s+(\d+))?$/;
+    const DAILY_FILENAME_RE = /^(\d{2})(\d{2})(\d{2})$/;
 
     function parseFilenameTime(fileName) {
         if (typeof fileName !== "string") return null;
@@ -148,6 +149,88 @@
         });
     }
 
+    function parseDailyFilename(fileName) {
+        if (typeof fileName !== "string") return null;
+        const match = fileName.match(DAILY_FILENAME_RE);
+        if (!match) return null;
+
+        const [, yy, mm, dd] = match;
+        const year = 2000 + parseInt(yy, 10);
+        const month = parseInt(mm, 10);
+        const day = parseInt(dd, 10);
+        const dateObj = new Date(year, month - 1, day);
+
+        if (
+            dateObj.getFullYear() !== year ||
+            dateObj.getMonth() !== month - 1 ||
+            dateObj.getDate() !== day
+        ) {
+            return null;
+        }
+
+        const dateKey = `${year}-${mm}-${dd}`;
+        const monthKey = `${year}-${mm}`;
+        const weekday = dateObj.toLocaleDateString(undefined, { weekday: "long" });
+        const monthName = dateObj.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        const dateLabel = `${dateKey} — ${weekday}`;
+        const monthLabel = `${monthKey} — ${monthName}`;
+        const sortKey = Number(`${year}${mm}${dd}`);
+
+        return { dateKey, monthKey, monthLabel, dateLabel, shortCode: fileName, sortKey };
+    }
+
+    function sortDailyItems(items) {
+        return items.sort((a, b) => b.sortKey - a.sortKey);
+    }
+
+    function groupDailyItemsByMonth(items) {
+        const monthGroups = new Map();
+        for (const item of items) {
+            if (!monthGroups.has(item.monthKey)) {
+                monthGroups.set(item.monthKey, { monthLabel: item.monthLabel, items: [] });
+            }
+            monthGroups.get(item.monthKey).items.push(item);
+        }
+        return monthGroups;
+    }
+
+    function sortThreadItems(items) {
+        return items.sort((a, b) => {
+            if (a.isPriority !== b.isPriority) return a.isPriority ? -1 : 1;
+            if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+            if (b.mtime !== a.mtime) return b.mtime - a.mtime;
+            return a.name.localeCompare(b.name);
+        });
+    }
+
+    function filterThreadItems(items, options) {
+        const opts = options || {};
+        const onlyActive = Boolean(opts.onlyActive);
+        const onlyPriority = Boolean(opts.onlyPriority);
+
+        return items.filter(item => {
+            if (onlyActive && !item.isActive) return false;
+            if (onlyPriority && !item.isPriority) return false;
+            return true;
+        });
+    }
+
+    function resolveLinkedNoteLabel(linkedPage, fallbackPath) {
+        if (linkedPage) {
+            const rawTitle = linkedPage.title;
+            if (rawTitle !== null && rawTitle !== undefined) {
+                const trimmed = String(rawTitle).trim();
+                if (trimmed.length > 0) return trimmed;
+            }
+            if (linkedPage.file && linkedPage.file.name) {
+                return String(linkedPage.file.name);
+            }
+        }
+        const pathStr = String(fallbackPath || "");
+        const base = pathStr.split("/").pop() || pathStr;
+        return base.replace(/\.md$/i, "");
+    }
+
     return {
         parseFilenameTime,
         extractFirstParagraph,
@@ -159,6 +242,12 @@
         sortFleetingItems,
         groupItemsByDay,
         collectTagStats,
-        filterFleetingItems
+        filterFleetingItems,
+        parseDailyFilename,
+        sortDailyItems,
+        groupDailyItemsByMonth,
+        sortThreadItems,
+        filterThreadItems,
+        resolveLinkedNoteLabel
     };
 });

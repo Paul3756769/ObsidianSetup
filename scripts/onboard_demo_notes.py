@@ -133,33 +133,117 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
         sensible=False,
         body="Onboarding script populated demo entries and fleeting notes across multiple days.",
     ),
+    DemoNoteSpec(
+        days_ago=1,
+        hhmmss="",
+        note_type="daily",
+        title="",
+        tags=(),
+        active=False,
+        priority=False,
+        sensible=False,
+        body="Morning scratchpad: check vault scripts and organize active threads.",
+    ),
+    DemoNoteSpec(
+        days_ago=0,
+        hhmmss="",
+        note_type="daily",
+        title="",
+        tags=(),
+        active=False,
+        priority=False,
+        sensible=False,
+        body="- Review [[Vault Architecture]]\n- Capture quick thoughts for [[Capture Workflow]]",
+    ),
+    DemoNoteSpec(
+        days_ago=0,
+        hhmmss="",
+        note_type="thread",
+        title="Vault Architecture",
+        tags=(),
+        active=True,
+        priority=True,
+        sensible=False,
+        body="Entry point for single-root vault structure and automation ideas.\n\n- [[{day_2} 164000]]\n- [[{day_0} 131500]]",
+    ),
+    DemoNoteSpec(
+        days_ago=0,
+        hhmmss="",
+        note_type="thread",
+        title="Capture Workflow",
+        tags=(),
+        active=True,
+        priority=False,
+        sensible=False,
+        body="Entry point for quick capture and review loops.\n\n- [[{day_1} 142000]]",
+    ),
+    DemoNoteSpec(
+        days_ago=0,
+        hhmmss="",
+        note_type="thread",
+        title="Archived Experiments",
+        tags=(),
+        active=False,
+        priority=False,
+        sensible=False,
+        body="Inactive thread kept for historical context.",
+    ),
 )
 
 
-def render_demo_note(spec: DemoNoteSpec) -> str:
-    """Render a demo note adhering to templates/journal.md or templates/note.md."""
-    lines = ["---", f"type: {spec.note_type}"]
-    if spec.note_type == "note":
-        lines.append(f"title: {format_scalar(spec.title)}")
-
-    if spec.tags:
-        lines.append("tags:")
-        for tag in spec.tags:
-            lines.append(f"  - {format_scalar(tag)}")
-    else:
-        lines.append("tags: []")
-
-    lines.extend(
-        [
+def render_demo_note(spec: DemoNoteSpec, *, ref_time: datetime | None = None) -> str:
+    """Render a demo note adhering to its template frontmatter contract."""
+    if spec.note_type == "daily":
+        lines = ["---", "type: daily", "---"]
+    elif spec.note_type == "thread":
+        lines = [
+            "---",
+            "type: thread",
             f"active: {'true' if spec.active else 'false'}",
             f"priority: {'true' if spec.priority else 'false'}",
-            f"sensible: {'true' if spec.sensible else 'false'}",
             "---",
         ]
-    )
-    if spec.body:
-        lines.append(spec.body)
+    else:
+        lines = ["---", f"type: {spec.note_type}"]
+        if spec.note_type == "note":
+            lines.append(f"title: {format_scalar(spec.title)}")
+
+        if spec.tags:
+            lines.append("tags:")
+            for tag in spec.tags:
+                lines.append(f"  - {format_scalar(tag)}")
+        else:
+            lines.append("tags: []")
+
+        lines.extend(
+            [
+                f"active: {'true' if spec.active else 'false'}",
+                f"priority: {'true' if spec.priority else 'false'}",
+                f"sensible: {'true' if spec.sensible else 'false'}",
+                "---",
+            ]
+        )
+
+    body = spec.body
+    if ref_time is not None and "{day_" in body:
+        body = body.format(
+            day_0=ref_time.strftime("%y%m%d"),
+            day_1=(ref_time - timedelta(days=1)).strftime("%y%m%d"),
+            day_2=(ref_time - timedelta(days=2)).strftime("%y%m%d"),
+        )
+    if body:
+        lines.append(body)
     return "\n".join(lines) + "\n"
+
+
+def target_demo_path(notes_dir: Path, spec: DemoNoteSpec, ref_time: datetime) -> Path:
+    """Compute the destination path in ``notes_dir`` for a DemoNoteSpec."""
+    if spec.note_type == "thread":
+        return notes_dir / f"{spec.title}.md"
+    day = (ref_time - timedelta(days=spec.days_ago)).strftime("%y%m%d")
+    if spec.note_type == "daily":
+        return notes_dir / f"{day}.md"
+    return notes_dir / f"{day} {spec.hhmmss}.md"
 
 
 def create_demo_notes(
@@ -179,14 +263,13 @@ def create_demo_notes(
     skipped: list[Path] = []
 
     for spec in DEMO_SPECS:
-        day = (ref_time - timedelta(days=spec.days_ago)).strftime("%y%m%d")
-        target = notes_dir / f"{day} {spec.hhmmss}.md"
+        target = target_demo_path(notes_dir, spec, ref_time)
         if target.exists() and not overwrite:
             skipped.append(target)
             continue
 
         if not dry_run:
-            target.write_text(render_demo_note(spec), encoding="utf-8")
+            target.write_text(render_demo_note(spec, ref_time=ref_time), encoding="utf-8")
         created.append(target)
 
     return created, skipped

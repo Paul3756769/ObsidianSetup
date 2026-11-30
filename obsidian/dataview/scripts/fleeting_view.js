@@ -11,6 +11,7 @@
     "use strict";
 
     const SCRIPTS_DIR = "obsidian/dataview/scripts";
+    const COMMON_PATH = `${SCRIPTS_DIR}/view_common.js`;
     const UTILS_PATH = `${SCRIPTS_DIR}/fleeting_utils.js`;
     const CONFIG_PATH = `${SCRIPTS_DIR}/fleeting_config.json`;
     const CSS_PATH = `${SCRIPTS_DIR}/fleeting_view.css`;
@@ -31,19 +32,11 @@
         emptyFilteredMessage: "No matching items found."
     };
 
-    async function loadModule(dv, path) {
-        const code = await dv.app.vault.adapter.read(path);
+    async function loadCommon(dv) {
+        const code = await dv.app.vault.adapter.read(COMMON_PATH);
         const mod = { exports: {} };
         new Function("module", "exports", code)(mod, mod.exports);
         return mod.exports;
-    }
-
-    async function readTextSafe(dv, path, fallback) {
-        try {
-            return await dv.app.vault.adapter.read(path);
-        } catch (_) {
-            return fallback;
-        }
     }
 
     function mergeConfig(externalConfig, userConfig) {
@@ -100,35 +93,12 @@
         return items;
     }
 
-    function createInternalLink(parent, cls, text, filePath) {
-        return parent.createEl("a", {
-            cls: `internal-link ${cls}`,
-            text,
-            attr: {
-                "data-href": filePath,
-                href: filePath,
-                rel: "noopener"
-            }
-        });
-    }
-
-    function createPillButton(parent, label, initialCount, isActive, onClick) {
-        const btn = parent.createEl("button", {
-            cls: isActive ? "fv-pill is-active" : "fv-pill",
-            attr: { type: "button" }
-        });
-        btn.createSpan({ text: label });
-        const countEl = btn.createSpan({ cls: "fv-pill-count", text: String(initialCount) });
-        btn.addEventListener("click", onClick);
-        return { btn, countEl };
-    }
-
-    function buildControls(root, utils, items, config, state, onFilterChange) {
+    function buildControls(root, common, utils, items, config, state, onFilterChange) {
         const pillButtons = new Map();
         const flagToggles = [];
 
         function registerFlagToggle(parent, label, stateKey) {
-            const pill = createPillButton(parent, label, 0, state[stateKey], () => {
+            const pill = common.createPillButton(parent, label, 0, state[stateKey], () => {
                 state[stateKey] = !state[stateKey];
                 onFilterChange();
             });
@@ -143,7 +113,7 @@
             if (config.showTagBar) {
                 const sortedTags = utils.collectTagStats(items);
                 const addTagPill = (key, label, count) => {
-                    const pill = createPillButton(tagBar, label, count, false, () => {
+                    const pill = common.createPillButton(tagBar, label, count, false, () => {
                         state.selectedTagKey = key === null || state.selectedTagKey === key ? null : key;
                         onFilterChange();
                     });
@@ -231,19 +201,19 @@
         }
     }
 
-    function renderGridItems(section, utils, items) {
+    function renderGridItems(section, common, utils, items) {
         const grid = section.createDiv({ cls: "fv-card-grid" });
         for (const item of items) {
             const card = grid.createDiv({ cls: "fv-card" });
             const top = card.createDiv({ cls: "fv-card-top" });
             const linkCls = item.titleInfo.isFallback ? "fv-card-link is-untitled" : "fv-card-link";
-            createInternalLink(top, linkCls, item.titleInfo.label, item.page.file.path);
+            common.createInternalLink(top, linkCls, item.titleInfo.label, item.page.file.path);
             top.createSpan({ cls: "fv-time", text: item.timeLabel });
             renderItemBody(card, utils, item);
         }
     }
 
-    function renderTimelineItems(section, utils, items, config, onTagSelect) {
+    function renderTimelineItems(section, common, utils, items, config, onTagSelect) {
         const list = section.createDiv({ cls: "fv-timeline-list" });
         for (const item of items) {
             const hasBody = item.displayMode === "excerpt";
@@ -259,7 +229,7 @@
             }
 
             const linkCls = item.titleInfo.isFallback ? "fv-link is-untitled" : "fv-link";
-            createInternalLink(meta, linkCls, item.titleInfo.label, item.page.file.path);
+            common.createInternalLink(meta, linkCls, item.titleInfo.label, item.page.file.path);
 
             renderItemChips(meta, item, config.showTagBar, onTagSelect);
             renderItemBody(row, utils, item);
@@ -267,27 +237,15 @@
     }
 
     async function renderFleetingView(dv, userConfig) {
-        const [utils, rawConfig, cssText] = await Promise.all([
-            loadModule(dv, UTILS_PATH),
-            readTextSafe(dv, CONFIG_PATH, "{}"),
-            readTextSafe(dv, CSS_PATH, "")
-        ]);
-
-        let externalConfig = {};
-        try {
-            externalConfig = JSON.parse(rawConfig);
-        } catch (_) {
-            externalConfig = {};
-        }
+        const common = await loadCommon(dv);
+        const { utils, externalConfig } = await common.loadViewDeps(dv, {
+            utilsPath: UTILS_PATH,
+            configPath: CONFIG_PATH,
+            cssPath: CSS_PATH
+        });
 
         const config = mergeConfig(externalConfig, userConfig);
         const items = await loadFleetingItems(dv, utils, config);
-
-        if (cssText) {
-            const style = document.createElement("style");
-            style.textContent = cssText;
-            dv.container.appendChild(style);
-        }
 
         if (items.length === 0) {
             dv.paragraph(config.emptyMessage);
@@ -314,7 +272,7 @@
             renderResults();
         }
 
-        updateControls = buildControls(root, utils, items, config, state, refresh);
+        updateControls = buildControls(root, common, utils, items, config, state, refresh);
         resultsEl = root.createDiv({ cls: "fv-results" });
 
         function renderResults() {
@@ -339,9 +297,9 @@
                 header.createSpan({ cls: "fv-day-count", text: countText });
 
                 if (isGrid) {
-                    renderGridItems(section, utils, group.items);
+                    renderGridItems(section, common, utils, group.items);
                 } else {
-                    renderTimelineItems(section, utils, group.items, config, tagKey => {
+                    renderTimelineItems(section, common, utils, group.items, config, tagKey => {
                         state.selectedTagKey = state.selectedTagKey === tagKey ? null : tagKey;
                         refresh();
                     });

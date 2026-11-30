@@ -73,12 +73,18 @@ class OnboardingAndLayoutTests(unittest.TestCase):
             for md_file in created_files:
                 doc = frontmatter_utils.parse_document(md_file.read_text(encoding="utf-8"))
                 self.assertTrue(doc.had_frontmatter)
-                types_seen.add(doc.get("type"))
-                self.assertIn("active", doc.keys())
-                self.assertIn("priority", doc.keys())
-                self.assertIn("sensible", doc.keys())
-                self.assertIn("tags", doc.keys())
-            self.assertEqual(types_seen, {"entry", "note"})
+                note_type = doc.get("type")
+                types_seen.add(note_type)
+                if note_type == "daily":
+                    self.assertEqual(doc.keys(), ["type"])
+                elif note_type == "thread":
+                    self.assertEqual(set(doc.keys()), {"type", "active", "priority"})
+                else:
+                    self.assertIn("active", doc.keys())
+                    self.assertIn("priority", doc.keys())
+                    self.assertIn("sensible", doc.keys())
+                    self.assertIn("tags", doc.keys())
+            self.assertEqual(types_seen, {"entry", "note", "daily", "thread"})
 
             # Re-running without --overwrite skips all existing demo notes
             second_proc = subprocess.run(

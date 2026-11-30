@@ -17,22 +17,26 @@ The repository root **is** the Obsidian vault. Git tracks only `.gitignore`, `Re
 ├── .obsidian/                 # Untracked local app state (snippets/ symlinked)
 ├── ReadMe.md                  # Quickstart & onboarding guide
 ├── templates/                 # Platform-agnostic Mustache templates
+│   ├── daily.md
 │   ├── journal.md
-│   └── note.md
+│   ├── note.md
+│   └── thread.md
 ├── obsidian/                  # Obsidian-specific artifacts
 │   ├── bases/                 # .base YAML view definitions
 │   ├── css/                   # Custom CSS snippets (symlinked to .obsidian/snippets)
 │   ├── dashboards/            # Dashboard notes operating on notes/ (Home.md)
 │   ├── dataview/              # Dataview query blocks and shared JS view scripts (scripts/)
-│   └── documentation/         # Architecture & feature documentation (whitepaper.md, etc.)
+│   └── documentation/         # Architecture & feature documentation (whitepaper.md, daily.md, threads.md, etc.)
 ├── scripts/                   # General-purpose Python scripts & dev test suite
 │   ├── requirements.txt       # Python dependencies (pure stdlib >= 3.10)
 │   ├── onboard_demo_notes.py  # Onboarding script for demo notes & .obsidian bootstrap
 │   ├── tests/                 # Automated unit & integration tests
 │   ├── vault_utils.py
 │   ├── frontmatter_utils.py
+│   ├── create_daily_note.py
 │   ├── create_journal_note.py
 │   ├── create_note.py
+│   ├── create_thread_note.py
 │   ├── rename_notes.py
 │   ├── bulk_frontmatter.py
 │   └── bulk_tags.py

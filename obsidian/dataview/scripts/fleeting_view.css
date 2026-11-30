@@ -258,3 +258,90 @@
     color: var(--text-muted);
     font-style: italic;
 }
+
+.fv-summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+/* Thread cards & linked fleeting notes */
+.fv-thread-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 0.85rem;
+}
+
+.fv-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.fv-badge--priority {
+    color: var(--text-on-accent);
+    background: var(--interactive-accent);
+    border-color: var(--interactive-accent);
+}
+
+.fv-badge--active {
+    color: var(--text-accent);
+    border-color: var(--text-accent);
+}
+
+.fv-badge--inactive {
+    color: var(--text-muted);
+    opacity: 0.75;
+}
+
+.fv-thread-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--background-modifier-border);
+}
+
+.fv-thread-links-label {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-right: 0.1rem;
+}
+
+.fv-thread-link-pill {
+    display: inline-block;
+    font-size: 0.77rem;
+    line-height: 1.35;
+    padding: 0.08rem 0.48rem;
+    border-radius: 999px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    text-decoration: none;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fv-thread-link-pill:hover {
+    border-color: var(--text-accent);
+    color: var(--text-accent);
+}
+
+.fv-thread-link-pill--backlink {
+    border-style: dashed;
+    color: var(--text-muted);
+}
+
+.fv-thread-more {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
