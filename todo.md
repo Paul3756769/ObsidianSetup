@@ -1,0 +1,4 @@
+- create configuration to be ci/cd-ed into my vault
+- add thread notes as a concept
+- add daily notes as a concept
+- notes filename as title vs timestamp - pro contra

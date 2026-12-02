@@ -1,0 +1,76 @@
+name: Release Vault Config
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package demo-vault/_config into vault-config.zip
+        run: |
+          set -euo pipefail
+
+          if [ ! -d "demo-vault/_config" ]; then
+            echo "Error: demo-vault/_config directory not found." >&2
+            exit 1
+          fi
+
+          # Run zip from inside demo-vault/ so _config/ is preserved as the archive root
+          (
+            cd demo-vault
+            zip -r "${{ github.workspace }}/vault-config.zip" _config \
+              -x "*/__pycache__/*" \
+              -x "*/__pycache__/" \
+              -x "*.pyc" \
+              -x "*.pyo" \
+              -x "*.pyd" \
+              -x "*/.pytest_cache/*" \
+              -x "*/.pytest_cache/" \
+              -x "*/.mypy_cache/*" \
+              -x "*/.mypy_cache/" \
+              -x "*/.ruff_cache/*" \
+              -x "*/.ruff_cache/" \
+              -x "*/.venv/*" \
+              -x "*/.venv/" \
+              -x "*/.DS_Store" \
+              -x "*/._*" \
+              -x "*/Thumbs.db" \
+              -x "*/Desktop.ini"
+          )
+
+          echo "Archive contents:"
+          unzip -l vault-config.zip
+
+      - name: Publish or overwrite vault-config.zip on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "${{ github.sha }}"
+          git push -f origin latest
+
+          NOTES="Automated release of \`demo-vault/_config/\` from commit \`${{ github.sha }}\` (\`${{ github.ref_name }}\`)."
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest vault-config.zip --clobber
+            gh release edit latest --notes "$NOTES"
+          else
+            gh release create latest vault-config.zip \
+              --title "Vault Config (Latest)" \
+              --notes "$NOTES" \
+              --latest
+          fi
