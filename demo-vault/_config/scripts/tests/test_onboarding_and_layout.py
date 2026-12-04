@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -87,6 +88,7 @@ class OnboardingAndLayoutTests(unittest.TestCase):
                 elif note_type == "thread":
                     self.assertEqual(set(doc.keys()), {"type", "active", "priority"})
                 else:
+                    self.assertRegex(md_file.name, re.compile(r"^\d{6} \d{4}\.md$"))
                     self.assertIn("active", doc.keys())
                     self.assertIn("priority", doc.keys())
                     self.assertIn("sensible", doc.keys())

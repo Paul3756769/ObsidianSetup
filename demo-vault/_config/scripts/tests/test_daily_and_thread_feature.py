@@ -243,7 +243,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
                     str(vault),
                     "--name",
                     "Focus Thread",
-                    "- [[261126 084147]]",
+                    "- [[261126 0841]]",
                 ],
                 capture_output=True,
                 text=True,
@@ -269,7 +269,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             doc = frontmatter_utils.parse_document(thread_path.read_text(encoding="utf-8"))
             self.assertIs(doc.get("priority"), True)
             self.assertIs(doc.get("active"), True)
-            self.assertEqual(doc.body.strip(), "- [[261126 084147]]")
+            self.assertEqual(doc.body.strip(), "- [[261126 0841]]")
 
     def test_daily_and_thread_views_and_docs_wired(self) -> None:
         daily_view = DATAVIEW_DIR / "daily_view.md"

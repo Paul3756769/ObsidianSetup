@@ -143,7 +143,7 @@ Daily scratchpad notes stored in `notes/` with one file per calendar day.
 ### Journal Entries (`type: entry`)
 Timestamped journal entries stored in `notes/`.
 
-* **Filename:** `YYMMDD HHmmss.md` (with space-separated numeric suffix `YYMMDD HHmmss N.md` on same-second collisions).
+* **Filename:** `YYMMDD HHmm.md` (with space-separated numeric suffix `YYMMDD HHmm N.md` on same-minute collisions).
 * **Template:** `_config/templates/journal.md`
   ```yaml
   ---
@@ -169,7 +169,7 @@ Timestamped journal entries stored in `notes/`.
     # Create a journal entry with initial body text
     python3 _config/scripts/note_generation/create_journal_note.py "Quick thought from today's meeting"
     ```
-  * `_config/scripts/maintenance/rename_notes.py` — migrates legacy `YYMMDDHHmm[_N].md` filenames in `notes/` to `YYMMDD HHmmss[ N].md` (supports `-n` / `--dry-run`).
+  * `_config/scripts/maintenance/rename_notes.py` — migrates legacy `YYMMDDHHmm[_N].md` and `YYMMDD HHmmss[ N].md` filenames in `notes/` to `YYMMDD HHmm[ N].md` and updates `[[wikilinks]]` across `notes/` (supports `-n` / `--dry-run`).
     ```bash
     # Preview legacy filename renames
     python3 _config/scripts/maintenance/rename_notes.py --dry-run
@@ -185,7 +185,7 @@ Timestamped journal entries stored in `notes/`.
 ### Fleeting Notes (`type: note`) & Combined Views
 Timestamped fleeting notes stored in `notes/` meant to be visited by title ("sticky notes"), plus combined views pairing them with `type: entry`.
 
-* **Filename:** `YYMMDD HHmmss.md` (with space-separated numeric suffix `YYMMDD HHmmss N.md` on same-second collisions).
+* **Filename:** `YYMMDD HHmm.md` (with space-separated numeric suffix `YYMMDD HHmm N.md` on same-minute collisions).
 * **Template:** `_config/templates/note.md`
   ```yaml
   ---

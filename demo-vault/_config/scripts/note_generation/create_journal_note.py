@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create a journal note from templates/journal.md into notes/.
 
-Naming format: YYMMDD HHmmss.md (with space-separated numeric suffix on same-second collisions).
+Naming format: YYMMDD HHmm.md (with space-separated numeric suffix on same-minute collisions).
 Places the command line argument text in the first line of the markdown body.
 """
 
@@ -60,8 +60,8 @@ def insert_into_template_body(template_content: str, text: str) -> str:
 
 
 def next_timestamp_note_path(notes_dir: Path) -> Path:
-    """Return a collision-free YYMMDD HHmmss[ N].md path inside ``notes_dir``."""
-    base_name = datetime.now().strftime("%y%m%d %H%M%S")
+    """Return a collision-free YYMMDD HHmm[ N].md path inside ``notes_dir``."""
+    base_name = datetime.now().strftime("%y%m%d %H%M")
     target_path = notes_dir / f"{base_name}.md"
 
     if target_path.exists():

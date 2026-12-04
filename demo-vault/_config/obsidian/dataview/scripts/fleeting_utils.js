@@ -10,7 +10,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
     "use strict";
 
-    const FILENAME_TIME_RE = /^(\d{2})(\d{2})(\d{2})\s+(\d{2})(\d{2})(\d{2})(?:\s+(\d+))?$/;
+    const FILENAME_TIME_RE = /^(\d{2})(\d{2})(\d{2})\s+(\d{2})(\d{2})(\d{2})?(?:\s+(\d+))?$/;
     const DAILY_FILENAME_RE = /^(\d{2})(\d{2})(\d{2})$/;
 
     function parseFilenameTime(fileName) {
@@ -28,8 +28,9 @@
         const dateObj = new Date(year, month - 1, day);
         const weekday = dateObj.toLocaleDateString(undefined, { weekday: "long" });
         const dayLabel = `${dayKey} — ${weekday}`;
-        const timeLabel = `${hh}:${min}:${ss}` + (suffix > 0 ? ` (${suffix})` : "");
-        const timeKey = Number(`${year}${mm}${dd}${hh}${min}${ss}`);
+        const timePart = ss ? `${hh}:${min}:${ss}` : `${hh}:${min}`;
+        const timeLabel = timePart + (suffix > 0 ? ` (${suffix})` : "");
+        const timeKey = Number(`${year}${mm}${dd}${hh}${min}${ss || "00"}`);
 
         return { dayKey, dayLabel, timeLabel, timeKey, suffix };
     }

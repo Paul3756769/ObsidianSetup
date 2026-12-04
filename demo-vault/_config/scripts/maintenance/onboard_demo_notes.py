@@ -28,7 +28,7 @@ from common.vault_utils import resolve_vault_root
 @dataclass(frozen=True)
 class DemoNoteSpec:
     days_ago: int
-    hhmmss: str
+    hhmm: str
     note_type: str
     title: str
     tags: tuple[str, ...]
@@ -41,7 +41,7 @@ class DemoNoteSpec:
 DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     DemoNoteSpec(
         days_ago=2,
-        hhmmss="091500",
+        hhmm="0915",
         note_type="entry",
         title="",
         tags=("work/planning", "workflow"),
@@ -52,7 +52,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=2,
-        hhmmss="164000",
+        hhmm="1640",
         note_type="note",
         title="Vault Architecture Overview",
         tags=("obsidian", "architecture"),
@@ -63,7 +63,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=1,
-        hhmmss="100500",
+        hhmm="1005",
         note_type="entry",
         title="",
         tags=("learning", "python"),
@@ -74,7 +74,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=1,
-        hhmmss="142000",
+        hhmm="1420",
         note_type="note",
         title="Quick Capture Ideas",
         tags=("workflow/capture", "ideas"),
@@ -85,7 +85,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=1,
-        hhmmss="191000",
+        hhmm="1910",
         note_type="entry",
         title="",
         tags=("personal",),
@@ -96,7 +96,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="083000",
+        hhmm="0830",
         note_type="note",
         title="Bike Maintenance Log",
         tags=("personal",),
@@ -107,7 +107,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="094500",
+        hhmm="0945",
         note_type="note",
         title="",
         tags=("inbox",),
@@ -118,7 +118,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="110000",
+        hhmm="1100",
         note_type="note",
         title="Private Credentials Checklist",
         tags=("security",),
@@ -129,7 +129,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="131500",
+        hhmm="1315",
         note_type="entry",
         title="",
         tags=("work", "ideas"),
@@ -140,7 +140,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=1,
-        hhmmss="",
+        hhmm="",
         note_type="daily",
         title="",
         tags=(),
@@ -151,7 +151,7 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="",
+        hhmm="",
         note_type="daily",
         title="",
         tags=(),
@@ -162,29 +162,29 @@ DEMO_SPECS: tuple[DemoNoteSpec, ...] = (
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="",
+        hhmm="",
         note_type="thread",
         title="Vault Architecture",
         tags=(),
         active=True,
         priority=True,
         sensible=False,
-        body="Entry point for single-root vault structure and automation ideas.\n\n- [[{day_2} 164000]]\n- [[{day_0} 131500]]",
+        body="Entry point for single-root vault structure and automation ideas.\n\n- [[{day_2} 1640]]\n- [[{day_0} 1315]]",
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="",
+        hhmm="",
         note_type="thread",
         title="Capture Workflow",
         tags=(),
         active=True,
         priority=False,
         sensible=False,
-        body="Entry point for quick capture and review loops.\n\n- [[{day_1} 142000]]",
+        body="Entry point for quick capture and review loops.\n\n- [[{day_1} 1420]]",
     ),
     DemoNoteSpec(
         days_ago=0,
-        hhmmss="",
+        hhmm="",
         note_type="thread",
         title="Archived Experiments",
         tags=(),
@@ -248,7 +248,7 @@ def target_demo_path(notes_dir: Path, spec: DemoNoteSpec, ref_time: datetime) ->
     day = (ref_time - timedelta(days=spec.days_ago)).strftime("%y%m%d")
     if spec.note_type == "daily":
         return notes_dir / f"{day}.md"
-    return notes_dir / f"{day} {spec.hhmmss}.md"
+    return notes_dir / f"{day} {spec.hhmm}.md"
 
 
 def create_demo_notes(

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create a fleeting note from templates/note.md into notes/.
 
-Naming format: YYMMDD HHmmss.md (with space-separated numeric suffix on same-second collisions).
+Naming format: YYMMDD HHmm.md (with space-separated numeric suffix on same-minute collisions).
 Optionally sets the frontmatter title and places command line text in the first body line.
 """
 

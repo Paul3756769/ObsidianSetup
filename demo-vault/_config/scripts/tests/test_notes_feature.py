@@ -45,7 +45,7 @@ class NotesFeatureTests(unittest.TestCase):
             notes = vault / "notes"
             notes.mkdir(parents=True)
 
-            note_path = notes / "261126 083000.md"
+            note_path = notes / "261126 0830.md"
             note_path.write_text(
                 "---\n"
                 "type: note\n"
@@ -59,7 +59,7 @@ class NotesFeatureTests(unittest.TestCase):
                 "Body details stay intact.\n",
                 encoding="utf-8",
             )
-            entry_path = notes / "261126 083100.md"
+            entry_path = notes / "261126 0831.md"
             entry_path.write_text(
                 "---\n"
                 "type: entry\n"
@@ -184,10 +184,29 @@ class NotesFeatureTests(unittest.TestCase):
             )
             created = Path(proc.stdout.strip())
             self.assertTrue(created.is_file())
+            self.assertRegex(created.name, re.compile(r"^\d{6} \d{4}\.md$"))
             doc = frontmatter_utils.parse_document(created.read_text(encoding="utf-8"))
             self.assertEqual(doc.get("type"), "note")
             self.assertEqual(doc.get("title"), "Refactor Check")
             self.assertEqual(doc.body.strip(), "First body line")
+
+            proc2 = subprocess.run(
+                [
+                    "python3",
+                    str(SCRIPTS_DIR / "note_generation" / "create_note.py"),
+                    "--vault",
+                    str(vault),
+                    "--title",
+                    "Second Check",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            created2 = Path(proc2.stdout.strip())
+            self.assertTrue(created2.is_file())
+            if created2.name.startswith(created.stem):
+                self.assertEqual(created2.name, f"{created.stem} 1.md")
 
     def test_home_dashboard_and_docs_reference_new_views(self) -> None:
         home_text = (ROOT_DIR / "obsidian" / "dashboards" / "Home.md").read_text(encoding="utf-8")
