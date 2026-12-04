@@ -13,18 +13,24 @@ import unittest
 VAULT_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_DIR = VAULT_ROOT / "_config"
 SCRIPTS_DIR = CONFIG_DIR / "scripts"
-ONBOARD_SCRIPT = SCRIPTS_DIR / "onboard_demo_notes.py"
+ONBOARD_SCRIPT = SCRIPTS_DIR / "maintenance" / "onboard_demo_notes.py"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
-import frontmatter_utils  # noqa: E402
-import onboard_demo_notes  # noqa: E402
-import vault_utils  # noqa: E402
+from common import frontmatter_utils  # noqa: E402
+from common import vault_utils  # noqa: E402
+from maintenance import onboard_demo_notes  # noqa: E402
 
 
 class OnboardingAndLayoutTests(unittest.TestCase):
     def test_relative_fallback_resolves_to_single_root_vault(self) -> None:
-        resolved = vault_utils.resolve_vault_root(None, SCRIPTS_DIR / "create_note.py")
-        self.assertEqual(resolved, VAULT_ROOT)
+        for anchor in (
+            SCRIPTS_DIR / "note_generation" / "create_note.py",
+            SCRIPTS_DIR / "frontmatter_editing" / "bulk_frontmatter.py",
+            SCRIPTS_DIR / "maintenance" / "onboard_demo_notes.py",
+            SCRIPTS_DIR / "common" / "vault_utils.py",
+        ):
+            resolved = vault_utils.resolve_vault_root(None, anchor)
+            self.assertEqual(resolved, VAULT_ROOT)
         self.assertTrue((SCRIPTS_DIR / "requirements.txt").is_file())
 
     def test_onboard_demo_notes_creates_entries_notes_and_bootstraps_obsidian(self) -> None:

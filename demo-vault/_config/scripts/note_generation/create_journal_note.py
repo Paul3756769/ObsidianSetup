@@ -8,8 +8,13 @@ Places the command line argument text in the first line of the markdown body.
 from datetime import datetime
 from pathlib import Path
 import argparse
+import sys
 
-from vault_utils import resolve_config_dir, resolve_vault_root
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.vault_utils import resolve_config_dir, resolve_vault_root
 
 
 def parse_args() -> argparse.Namespace:

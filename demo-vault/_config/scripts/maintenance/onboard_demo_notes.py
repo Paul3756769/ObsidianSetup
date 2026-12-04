@@ -15,9 +15,14 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 
-from frontmatter_utils import format_scalar
-from vault_utils import resolve_vault_root
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.frontmatter_utils import format_scalar
+from common.vault_utils import resolve_vault_root
 
 
 @dataclass(frozen=True)

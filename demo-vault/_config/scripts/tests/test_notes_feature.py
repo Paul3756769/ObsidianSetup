@@ -16,7 +16,7 @@ DATAVIEW_SCRIPTS_DIR = DATAVIEW_DIR / "scripts"
 NOTE_TEMPLATE = ROOT_DIR / "templates" / "note.md"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
-import frontmatter_utils  # noqa: E402
+from common import frontmatter_utils  # noqa: E402
 
 
 class NotesFeatureTests(unittest.TestCase):
@@ -75,7 +75,7 @@ class NotesFeatureTests(unittest.TestCase):
             subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "bulk_frontmatter.py"),
+                    str(SCRIPTS_DIR / "frontmatter_editing" / "bulk_frontmatter.py"),
                     "--vault",
                     str(vault),
                     "--type",
@@ -92,7 +92,7 @@ class NotesFeatureTests(unittest.TestCase):
             subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "bulk_tags.py"),
+                    str(SCRIPTS_DIR / "frontmatter_editing" / "bulk_tags.py"),
                     "--vault",
                     str(vault),
                     "--type",
@@ -169,7 +169,7 @@ class NotesFeatureTests(unittest.TestCase):
             proc = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_note.py"),
                     "--vault",
                     str(vault),
                     "--title",
@@ -194,8 +194,12 @@ class NotesFeatureTests(unittest.TestCase):
         self.assertIn("[[note_view]]", home_text)
         self.assertIn("[[fleeting_notes_view]]", home_text)
 
+        doc_files = sorted(p.name for p in (ROOT_DIR / "obsidian" / "documentation").iterdir() if p.is_file())
+        self.assertEqual(doc_files, ["whitepaper.md"])
+
         whitepaper_text = (ROOT_DIR / "obsidian" / "documentation" / "whitepaper.md").read_text(encoding="utf-8")
-        self.assertIn("notes.md", whitepaper_text)
+        self.assertIn("note_view.md", whitepaper_text)
+        self.assertIn("fleeting_notes_view.md", whitepaper_text)
         self.assertIn("dataview/scripts/", whitepaper_text)
         self.assertRegex(whitepaper_text, re.compile(r"\*\*Version:\*\*\s*1\.4\.0"))
 

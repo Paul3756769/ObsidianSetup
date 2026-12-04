@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
-BULK_FM = SCRIPTS_DIR / "bulk_frontmatter.py"
+BULK_FM = SCRIPTS_DIR / "frontmatter_editing" / "bulk_frontmatter.py"
 
 
 def run_cli(vault: Path, *args: str, env_override: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:

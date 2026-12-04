@@ -14,17 +14,19 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from frontmatter_utils import (
-    FrontmatterDocument,
-    create_backup_session,
-    iter_target_notes,
-    list_backup_sessions,
-    parse_document,
-    parse_scalar,
-    record_backup,
-    rollback_session,
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.bulk_utils import (
+    add_backup_subcommands,
+    add_common_bulk_arguments,
+    find_target_notes,
+    handle_backup_command,
+    resolve_bulk_scope,
+    run_bulk_note_transform,
 )
-from vault_utils import resolve_vault_root
+from common.frontmatter_utils import FrontmatterDocument, parse_scalar
 
 TOOL_NAME = "frontmatter"
 
@@ -222,48 +224,18 @@ def expand_migration_spec(raw_spec: Any) -> list[dict[str, Any]]:
 
 
 def run_operation(args: argparse.Namespace) -> int:
-    vault_root = resolve_vault_root(args.vault, Path(__file__))
-    backup_dir = Path(args.backup_dir) if args.backup_dir else None
+    base_root, search_roots, exclude_dirs = resolve_bulk_scope(args, Path(__file__))
 
-    if args.command == "list-backups":
-        sessions = list_backup_sessions(vault_root, TOOL_NAME, backup_dir=backup_dir)
-        if args.json:
-            print(json.dumps(sessions, indent=2))
-        elif not sessions:
-            print("No frontmatter backup sessions found.")
-        else:
-            for s in sessions:
-                status = "rolled_back" if s.get("rolled_back") else "active"
-                print(
-                    f"{s['session_id']}  op={s['command']}  files={len(s.get('files', []))}  status={status}"
-                )
-        return 0
-
-    if args.command == "rollback":
-        backup_arg = Path(args.backup) if args.backup else None
-        session_dir, restored = rollback_session(
-            vault_root,
-            TOOL_NAME,
-            backup_path=backup_arg,
-            backup_dir=backup_dir,
-            force=args.force,
-        )
-        print(f"Rolled back {len(restored)} file(s) from {session_dir}.")
-        if args.verbose:
-            for p in restored:
-                print(f"  restored: {p.relative_to(vault_root)}")
-        return 0
-
-    targets = iter_target_notes(
-        vault_root,
-        glob_pattern=args.glob,
-        note_type=args.type,
-        where_clauses=args.where,
-        has_keys=args.has_key,
-        missing_keys=args.missing_key,
-        has_tags=args.has_tag,
-        explicit_files=args.files,
+    handled = handle_backup_command(
+        args,
+        TOOL_NAME,
+        base_root,
+        "No frontmatter backup sessions found.",
     )
+    if handled is not None:
+        return handled
+
+    targets = find_target_notes(args, base_root, search_roots, exclude_dirs)
 
     steps: list[dict[str, Any]] = []
     if args.command == "add":
@@ -331,68 +303,21 @@ def run_operation(args: argparse.Namespace) -> int:
             raise ValueError("migrate requires either a spec file path or --spec-json")
         steps = expand_migration_spec(raw_spec)
 
-    session_dir: Path | None = None
-    modified_count = 0
-
-    for path in targets:
-        original_bytes = path.read_bytes()
-        original_text = original_bytes.decode("utf-8")
-        doc = parse_document(original_text)
-
+    def _transform(doc: FrontmatterDocument, _path: Path) -> bool:
         any_step_changed = False
         for step in steps:
             if apply_step(doc, step):
                 any_step_changed = True
+        return any_step_changed
 
-        new_text = doc.render()
-        new_bytes = new_text.encode("utf-8")
-        if not any_step_changed and new_bytes == original_bytes:
-            continue
-        if new_bytes == original_bytes:
-            continue
-
-        modified_count += 1
-        rel = path.relative_to(vault_root)
-        if args.dry_run:
-            print(f"[dry-run] would update {rel}")
-        else:
-            if session_dir is None:
-                session_dir = create_backup_session(
-                    vault_root,
-                    TOOL_NAME,
-                    args.command,
-                    argv=sys.argv[1:],
-                    backup_dir=backup_dir,
-                )
-            record_backup(session_dir, vault_root, path, original_bytes, new_bytes)
-            path.write_bytes(new_bytes)
-            if args.verbose:
-                print(f"updated {rel}")
-
-    if args.dry_run:
-        print(f"[dry-run] {modified_count} file(s) would be updated.")
-    elif session_dir is not None:
-        print(f"Updated {modified_count} file(s). Backup saved to: {session_dir}")
-    else:
-        print("No files needed updates.")
-    return 0
+    return run_bulk_note_transform(args, TOOL_NAME, base_root, targets, _transform)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Bulk frontmatter manipulation for Obsidian vault notes/."
     )
-    parser.add_argument("--vault", help="Explicit path to vault root.")
-    parser.add_argument("--backup-dir", help="Custom backup root directory (defaults to <vault>/.backups).")
-    parser.add_argument("--type", help="Filter notes by frontmatter 'type'.")
-    parser.add_argument("--glob", default="**/*.md", help="Glob pattern inside notes/ (default: **/*.md).")
-    parser.add_argument("--where", action="append", help="Filter by key=value or key!=value (repeatable).")
-    parser.add_argument("--has-key", action="append", help="Filter notes that have this key (repeatable).")
-    parser.add_argument("--missing-key", action="append", help="Filter notes missing this key (repeatable).")
-    parser.add_argument("--has-tag", action="append", help="Filter notes containing this tag (repeatable).")
-    parser.add_argument("--files", action="append", help="Explicit note path inside notes/ (repeatable).")
-    parser.add_argument("-n", "--dry-run", action="store_true", help="Preview changes without modifying files.")
-    parser.add_argument("-v", "--verbose", action="store_true", help="Print each updated/restored file.")
+    add_common_bulk_arguments(parser, allow_arbitrary_paths=False, include_missing_key=True)
 
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -441,12 +366,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_mig.add_argument("spec", nargs="?", help="Path to JSON migration spec file.")
     p_mig.add_argument("--spec-json", help="Inline JSON migration spec.")
 
-    p_rb = sub.add_parser("rollback", help="Restore files from a backup session.")
-    p_rb.add_argument("--backup", help="Backup session directory or ID (defaults to latest active).")
-    p_rb.add_argument("--force", action="store_true", help="Restore even if files were modified post-backup.")
-
-    p_lb = sub.add_parser("list-backups", help="List available frontmatter backup sessions.")
-    p_lb.add_argument("--json", action="store_true", help="Output sessions as JSON.")
+    add_backup_subcommands(sub, "frontmatter")
 
     return parser
 

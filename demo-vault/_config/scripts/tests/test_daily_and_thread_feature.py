@@ -18,7 +18,7 @@ DAILY_TEMPLATE = ROOT_DIR / "templates" / "daily.md"
 THREAD_TEMPLATE = ROOT_DIR / "templates" / "thread.md"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
-import frontmatter_utils  # noqa: E402
+from common import frontmatter_utils  # noqa: E402
 
 
 class DailyAndThreadFeatureTests(unittest.TestCase):
@@ -61,7 +61,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             proc1 = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_daily_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_daily_note.py"),
                     "--vault",
                     str(vault),
                     "First",
@@ -83,7 +83,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             proc2 = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_daily_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_daily_note.py"),
                     "--vault",
                     str(vault),
                 ],
@@ -98,7 +98,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_daily_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_daily_note.py"),
                     "--vault",
                     str(vault),
                     "Second",
@@ -119,7 +119,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             proc = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_daily_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_daily_note.py"),
                     "--vault",
                     str(vault),
                     "--date",
@@ -137,7 +137,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             bad = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_daily_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_daily_note.py"),
                     "--vault",
                     str(vault),
                     "--date",
@@ -156,7 +156,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             proc1 = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_thread_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_thread_note.py"),
                     "--vault",
                     str(vault),
                     "--name",
@@ -183,7 +183,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             proc2 = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_thread_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_thread_note.py"),
                     "--vault",
                     str(vault),
                     "--inactive",
@@ -206,7 +206,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             dup = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_thread_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_thread_note.py"),
                     "--vault",
                     str(vault),
                     "--name",
@@ -221,7 +221,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             bad_name = subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_thread_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_thread_note.py"),
                     "--vault",
                     str(vault),
                     "--name",
@@ -238,7 +238,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "create_thread_note.py"),
+                    str(SCRIPTS_DIR / "note_generation" / "create_thread_note.py"),
                     "--vault",
                     str(vault),
                     "--name",
@@ -252,7 +252,7 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
             subprocess.run(
                 [
                     "python3",
-                    str(SCRIPTS_DIR / "bulk_frontmatter.py"),
+                    str(SCRIPTS_DIR / "frontmatter_editing" / "bulk_frontmatter.py"),
                     "--vault",
                     str(vault),
                     "--type",
@@ -297,12 +297,14 @@ class DailyAndThreadFeatureTests(unittest.TestCase):
         self.assertIn("[[daily_view]]", home_text)
         self.assertIn("[[thread_view]]", home_text)
 
-        self.assertTrue((ROOT_DIR / "obsidian" / "documentation" / "daily.md").is_file())
-        self.assertTrue((ROOT_DIR / "obsidian" / "documentation" / "threads.md").is_file())
+        doc_files = sorted(p.name for p in (ROOT_DIR / "obsidian" / "documentation").iterdir() if p.is_file())
+        self.assertEqual(doc_files, ["whitepaper.md"])
 
         whitepaper_text = (ROOT_DIR / "obsidian" / "documentation" / "whitepaper.md").read_text(encoding="utf-8")
         self.assertIn("create_daily_note.py", whitepaper_text)
         self.assertIn("create_thread_note.py", whitepaper_text)
+        self.assertIn("daily_view.md", whitepaper_text)
+        self.assertIn("thread_view.md", whitepaper_text)
         self.assertRegex(whitepaper_text, re.compile(r"\*\*Version:\*\*\s*1\.4\.0"))
 
 

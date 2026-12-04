@@ -412,6 +412,42 @@ def parse_document(content: str) -> FrontmatterDocument:
 # Note discovery & filtering
 # ---------------------------------------------------------------------------
 
+def _resolve_explicit_files(
+    explicit_files: list[str],
+    roots: list[Path],
+    is_default_notes_root: bool,
+) -> list[Path]:
+    candidates: list[Path] = []
+    for raw_f in explicit_files:
+        p = Path(raw_f)
+        if p.is_absolute():
+            resolved = p.resolve()
+            if not any(resolved.is_relative_to(r) for r in roots):
+                if is_default_notes_root:
+                    raise ValueError(f"File '{raw_f}' is outside notes/ directory '{roots[0]}'")
+                raise ValueError(f"File '{raw_f}' is outside search roots {[str(r) for r in roots]}")
+            if not resolved.is_file():
+                raise FileNotFoundError(f"Target note not found: {resolved}")
+            candidates.append(resolved)
+        else:
+            matched: Path | None = None
+            for root in roots:
+                base = root.parent if root.is_file() else root
+                cand = (base / p).resolve()
+                if cand.is_relative_to(base) and cand.is_file():
+                    matched = cand
+                    break
+            if matched is None:
+                fallback = (roots[0] / p).resolve()
+                if not fallback.is_relative_to(roots[0]):
+                    if is_default_notes_root:
+                        raise ValueError(f"File '{raw_f}' is outside notes/ directory '{roots[0]}'")
+                    raise ValueError(f"File '{raw_f}' is outside search roots {[str(r) for r in roots]}")
+                raise FileNotFoundError(f"Target note not found: {fallback}")
+            candidates.append(matched)
+    return sorted(set(candidates))
+
+
 def iter_target_notes(
     vault_root: Path,
     glob_pattern: str = "**/*.md",
@@ -421,23 +457,37 @@ def iter_target_notes(
     missing_keys: list[str] | None = None,
     has_tags: list[str] | None = None,
     explicit_files: list[str] | None = None,
+    search_roots: list[Path] | None = None,
+    exclude_dirs: set[str] | None = None,
 ) -> list[Path]:
-    """Return sorted target note paths inside <vault_root>/notes/ matching filters."""
-    notes_dir = (vault_root / "notes").resolve()
+    """Return sorted target note paths matching filters inside notes/ or custom roots."""
+    is_default_notes_root = search_roots is None
+    roots = (
+        [r.resolve() for r in search_roots]
+        if search_roots is not None
+        else [(vault_root / "notes").resolve()]
+    )
+    excluded = exclude_dirs or set()
 
     if explicit_files:
-        candidates: list[Path] = []
-        for raw_f in explicit_files:
-            p = Path(raw_f)
-            resolved = p.resolve() if p.is_absolute() else (notes_dir / p).resolve()
-            if not resolved.is_relative_to(notes_dir):
-                raise ValueError(f"File '{raw_f}' is outside notes/ directory '{notes_dir}'")
-            if not resolved.is_file():
-                raise FileNotFoundError(f"Target note not found: {resolved}")
-            candidates.append(resolved)
-        candidates = sorted(set(candidates))
+        candidates = _resolve_explicit_files(explicit_files, roots, is_default_notes_root)
     else:
-        candidates = sorted(p for p in notes_dir.glob(glob_pattern) if p.is_file())
+        found: set[Path] = set()
+        for root in roots:
+            if root.is_file():
+                found.add(root)
+            elif root.is_dir():
+                for p in root.glob(glob_pattern):
+                    if not p.is_file():
+                        continue
+                    if excluded:
+                        rel_dir_parts = p.resolve().relative_to(root).parts[:-1]
+                        if any(part in excluded for part in rel_dir_parts):
+                            continue
+                    found.add(p.resolve())
+            elif not is_default_notes_root:
+                raise FileNotFoundError(f"Search path not found: {root}")
+        candidates = sorted(found)
 
     results: list[Path] = []
     for path in candidates:
@@ -533,7 +583,16 @@ def record_backup(
     original_bytes: bytes,
     new_bytes: bytes,
 ) -> None:
-    rel = file_path.relative_to(vault_root)
+    vault_root_res = vault_root.resolve()
+    file_path_res = file_path.resolve()
+    extra: dict[str, str] = {}
+    if file_path_res.is_relative_to(vault_root_res):
+        rel = file_path_res.relative_to(vault_root_res)
+    else:
+        path_hash = hashlib.sha256(str(file_path_res).encode("utf-8")).hexdigest()[:12]
+        rel = Path("__external__") / path_hash / file_path_res.name
+        extra["target_path"] = str(file_path_res)
+
     backup_file = session_dir / "files" / rel
     backup_file.parent.mkdir(parents=True, exist_ok=True)
     backup_file.write_bytes(original_bytes)
@@ -545,6 +604,7 @@ def record_backup(
             "path": str(rel),
             "original_sha256": sha256_bytes(original_bytes),
             "post_sha256": sha256_bytes(new_bytes),
+            **extra,
         }
     )
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -627,12 +687,13 @@ def rollback_session(
         conflicts: list[str] = []
         for entry in file_entries:
             rel_str = entry["path"] if isinstance(entry, dict) else entry
+            target_override = entry.get("target_path") if isinstance(entry, dict) else None
             expected_post = entry.get("post_sha256") if isinstance(entry, dict) else None
-            dst = vault_root / rel_str
+            dst = Path(target_override) if target_override else (vault_root / rel_str)
             if expected_post and dst.is_file():
                 current_sha = sha256_bytes(dst.read_bytes())
                 if current_sha != expected_post and current_sha != entry.get("original_sha256"):
-                    conflicts.append(rel_str)
+                    conflicts.append(target_override or rel_str)
         if conflicts:
             raise RuntimeError(
                 "Rollback aborted: files were modified after this backup was created: "
@@ -643,8 +704,9 @@ def rollback_session(
     restored: list[Path] = []
     for entry in file_entries:
         rel_str = entry["path"] if isinstance(entry, dict) else entry
+        target_override = entry.get("target_path") if isinstance(entry, dict) else None
         src = session_dir / "files" / rel_str
-        dst = vault_root / rel_str
+        dst = Path(target_override) if target_override else (vault_root / rel_str)
         if src.is_file():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)

@@ -7,10 +7,15 @@ Optionally sets the frontmatter title and places command line text in the first 
 
 from pathlib import Path
 import argparse
+import sys
 
-from create_journal_note import create_note_from_template
-from frontmatter_utils import parse_document
-from vault_utils import resolve_vault_root
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.frontmatter_utils import parse_document
+from common.vault_utils import resolve_vault_root
+from note_generation.create_journal_note import create_note_from_template
 
 
 def parse_args() -> argparse.Namespace:

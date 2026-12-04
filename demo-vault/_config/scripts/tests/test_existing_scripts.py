@@ -8,8 +8,8 @@ import tempfile
 import unittest
 
 CONFIG_DIR = Path(__file__).resolve().parents[2]
-CREATE_SCRIPT = CONFIG_DIR / "scripts" / "create_journal_note.py"
-RENAME_SCRIPT = CONFIG_DIR / "scripts" / "rename_notes.py"
+CREATE_SCRIPT = CONFIG_DIR / "scripts" / "note_generation" / "create_journal_note.py"
+RENAME_SCRIPT = CONFIG_DIR / "scripts" / "maintenance" / "rename_notes.py"
 JOURNAL_TEMPLATE = CONFIG_DIR / "templates" / "journal.md"
 
 

@@ -9,8 +9,13 @@
 from pathlib import Path
 import argparse
 import re
+import sys
 
-from vault_utils import resolve_vault_root
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.vault_utils import resolve_vault_root
 
 OLD_NAME_RE = re.compile(r"^(\d{6})(\d{4})(?:_(\d+))?\.md$")
 

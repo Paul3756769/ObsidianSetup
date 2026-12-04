@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
-BULK_TAGS = SCRIPTS_DIR / "bulk_tags.py"
+BULK_TAGS = SCRIPTS_DIR / "frontmatter_editing" / "bulk_tags.py"
 
 
 def run_cli(vault: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:

@@ -15,16 +15,19 @@ from pathlib import Path
 import re
 import sys
 
-from frontmatter_utils import (
-    FrontmatterDocument,
-    create_backup_session,
-    iter_target_notes,
-    list_backup_sessions,
-    parse_document,
-    record_backup,
-    rollback_session,
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.bulk_utils import (
+    add_backup_subcommands,
+    add_common_bulk_arguments,
+    find_target_notes,
+    handle_backup_command,
+    resolve_bulk_scope,
+    run_bulk_note_transform,
 )
-from vault_utils import resolve_vault_root
+from common.frontmatter_utils import FrontmatterDocument, parse_document
 
 TOOL_NAME = "tags"
 
@@ -181,46 +184,18 @@ def transform_frontmatter_tags(
 
 
 def run_tag_operation(args: argparse.Namespace) -> int:
-    vault_root = resolve_vault_root(args.vault, Path(__file__))
-    backup_dir = Path(args.backup_dir) if args.backup_dir else None
+    base_root, search_roots, exclude_dirs = resolve_bulk_scope(args, Path(__file__))
 
-    if args.command == "list-backups":
-        sessions = list_backup_sessions(vault_root, TOOL_NAME, backup_dir=backup_dir)
-        if args.json:
-            print(json.dumps(sessions, indent=2))
-        elif not sessions:
-            print("No tag backup sessions found.")
-        else:
-            for s in sessions:
-                status = "rolled_back" if s.get("rolled_back") else "active"
-                print(
-                    f"{s['session_id']}  op={s['command']}  files={len(s.get('files', []))}  status={status}"
-                )
-        return 0
-
-    if args.command == "rollback":
-        backup_arg = Path(args.backup) if args.backup else None
-        session_dir, restored = rollback_session(
-            vault_root,
-            TOOL_NAME,
-            backup_path=backup_arg,
-            backup_dir=backup_dir,
-            force=args.force,
-        )
-        print(f"Rolled back {len(restored)} file(s) from {session_dir}.")
-        if args.verbose:
-            for p in restored:
-                print(f"  restored: {p.relative_to(vault_root)}")
-        return 0
-
-    targets = iter_target_notes(
-        vault_root,
-        glob_pattern=args.glob,
-        note_type=args.type,
-        where_clauses=args.where,
-        has_tags=args.has_tag,
-        explicit_files=args.files,
+    handled = handle_backup_command(
+        args,
+        TOOL_NAME,
+        base_root,
+        "No tag backup sessions found.",
     )
+    if handled is not None:
+        return handled
+
+    targets = find_target_notes(args, base_root, search_roots, exclude_dirs)
 
     if args.command == "list":
         counts: Counter[str] = Counter()
@@ -262,14 +237,7 @@ def run_tag_operation(args: argparse.Namespace) -> int:
     elif args.command == "normalize":
         dedupe = True
 
-    session_dir: Path | None = None
-    modified_count = 0
-
-    for path in targets:
-        original_bytes = path.read_bytes()
-        original_text = original_bytes.decode("utf-8")
-        doc = parse_document(original_text)
-
+    def _transform(doc: FrontmatterDocument, _path: Path) -> bool:
         fm_changed = False
         if not args.inline_only:
             fm_changed = transform_frontmatter_tags(
@@ -283,7 +251,7 @@ def run_tag_operation(args: argparse.Namespace) -> int:
                 sort_tags=sort_tags,
             )
 
-        new_body = doc.body
+        body_changed = False
         if not args.frontmatter_only and (mapping or remove_tags or lowercase):
             new_body = transform_inline_tags(
                 doc.body,
@@ -294,56 +262,20 @@ def run_tag_operation(args: argparse.Namespace) -> int:
             )
             if new_body != doc.body:
                 doc.body = new_body
+                body_changed = True
 
-        new_text = doc.render()
-        new_bytes = new_text.encode("utf-8")
-        if new_bytes == original_bytes and not fm_changed:
-            continue
-        if new_bytes == original_bytes:
-            continue
+        return fm_changed or body_changed
 
-        modified_count += 1
-        rel = path.relative_to(vault_root)
-        if args.dry_run:
-            print(f"[dry-run] would update {rel}")
-        else:
-            if session_dir is None:
-                session_dir = create_backup_session(
-                    vault_root,
-                    TOOL_NAME,
-                    args.command,
-                    argv=sys.argv[1:],
-                    backup_dir=backup_dir,
-                )
-            record_backup(session_dir, vault_root, path, original_bytes, new_bytes)
-            path.write_bytes(new_bytes)
-            if args.verbose:
-                print(f"updated {rel}")
-
-    if args.dry_run:
-        print(f"[dry-run] {modified_count} file(s) would be updated.")
-    elif session_dir is not None:
-        print(f"Updated {modified_count} file(s). Backup saved to: {session_dir}")
-    else:
-        print("No files needed updates.")
-    return 0
+    return run_bulk_note_transform(args, TOOL_NAME, base_root, targets, _transform)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Bulk tag editing for Obsidian vault notes/."
     )
-    parser.add_argument("--vault", help="Explicit path to vault root.")
-    parser.add_argument("--backup-dir", help="Custom backup root directory (defaults to <vault>/.backups).")
-    parser.add_argument("--type", help="Filter notes by frontmatter 'type'.")
-    parser.add_argument("--glob", default="**/*.md", help="Glob pattern inside notes/ (default: **/*.md).")
-    parser.add_argument("--where", action="append", help="Filter by key=value or key!=value (repeatable).")
-    parser.add_argument("--has-tag", action="append", help="Filter notes containing this tag (repeatable).")
-    parser.add_argument("--files", action="append", help="Explicit note path inside notes/ (repeatable).")
+    add_common_bulk_arguments(parser, allow_arbitrary_paths=False, include_missing_key=False)
     parser.add_argument("--frontmatter-only", action="store_true", help="Only inspect/edit YAML frontmatter tags.")
     parser.add_argument("--inline-only", action="store_true", help="Only edit inline #tags in markdown bodies.")
-    parser.add_argument("-n", "--dry-run", action="store_true", help="Preview changes without modifying files.")
-    parser.add_argument("-v", "--verbose", action="store_true", help="Print each updated/restored file.")
 
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -371,12 +303,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_list = sub.add_parser("list", help="List all tags and note counts across matching notes.")
     p_list.add_argument("--json", action="store_true", help="Output tag counts as JSON.")
 
-    p_rb = sub.add_parser("rollback", help="Restore files from a tag backup session.")
-    p_rb.add_argument("--backup", help="Backup session directory or ID (defaults to latest active).")
-    p_rb.add_argument("--force", action="store_true", help="Restore even if files were modified post-backup.")
-
-    p_lb = sub.add_parser("list-backups", help="List available tag backup sessions.")
-    p_lb.add_argument("--json", action="store_true", help="Output sessions as JSON.")
+    add_backup_subcommands(sub, "tag")
 
     return parser
 

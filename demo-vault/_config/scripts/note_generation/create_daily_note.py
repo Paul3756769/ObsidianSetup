@@ -10,9 +10,14 @@ If it already exists and text is provided, appends the text to the daily note.
 from datetime import datetime
 from pathlib import Path
 import argparse
+import sys
 
-from create_journal_note import insert_into_template_body
-from vault_utils import resolve_config_dir, resolve_vault_root
+_SCRIPTS_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_ROOT))
+
+from common.vault_utils import resolve_config_dir, resolve_vault_root
+from note_generation.create_journal_note import insert_into_template_body
 
 
 def parse_args() -> argparse.Namespace:
